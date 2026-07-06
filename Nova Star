@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova Star</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#111827;
+color:white;
+text-align:center;
+}
+
+header{
+background:#1f2937;
+padding:20px;
+font-size:32px;
+font-weight:bold;
+}
+
+#menu{
+display:flex;
+justify-content:center;
+gap:15px;
+padding:20px;
+flex-wrap:wrap;
+}
+
+button{
+padding:12px 25px;
+font-size:18px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+background:#3b82f6;
+color:white;
+}
+
+button:hover{
+background:#2563eb;
+}
+
+.game{
+display:none;
+margin-top:20px;
+}
+
+canvas{
+background:black;
+border:3px solid white;
+}
+
+.board{
+display:grid;
+grid-template-columns:repeat(3,100px);
+justify-content:center;
+gap:5px;
+}
+
+.cell{
+width:100px;
+height:100px;
+background:#374151;
+font-size:50px;
+display:flex;
+justify-content:center;
+align-items:center;
+cursor:pointer;
+}
+
+.memory{
+display:grid;
+grid-template-columns:repeat(4,80px);
+justify-content:center;
+gap:10px;
+}
+
+.card{
+width:80px;
+height:80px;
+background:#2563eb;
+font-size:40px;
+display:flex;
+justify-content:center;
+align-items:center;
+cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>⭐ Nova Star ⭐</header>
+
+<div id="menu">
+<button onclick="showGame('snake')">Snake</button>
+<button onclick="showGame('ttt')">Tic Tac Toe</button>
+<button onclick="showGame('memory')">Memory</button>
+<button onclick="showGame('flappy')">Flappy</button>
+</div>
+
+<div id="snake" class="game">
+<h2>Snake</h2>
+<canvas id="snakeCanvas" width="400" height="400"></canvas>
+</div>
+
+<div id="ttt" class="game">
+<h2>Tic Tac Toe</h2>
+<div class="board" id="board"></div>
+</div>
+
+<div id="memory" class="game">
+<h2>Memory Match</h2>
+<div class="memory" id="memoryBoard"></div>
+</div>
+
+<div id="flappy" class="game">
+<h2>Flappy</h2>
+<canvas id="flappyCanvas" width="400" height="500"></canvas>
+</div>
+
+<script>
+
+function showGame(id){
+document.querySelectorAll(".game").forEach(g=>g.style.display="none");
+document.getElementById(id).style.display="block";
+}
+
+showGame("snake");
+
+//////////////////////
+// Snake
+//////////////////////
+
+const canvas=document.getElementById("snakeCanvas");
+const ctx=canvas.getContext("2d");
+
+let snake=[{x:10,y:10}];
+let food={x:5,y:5};
+let dx=1;
+let dy=0;
+
+document.addEventListener("keydown",e=>{
+if(e.key=="ArrowUp"){dx=0;dy=-1;}
+if(e.key=="ArrowDown"){dx=0;dy=1;}
+if(e.key=="ArrowLeft"){dx=-1;dy=0;}
+if(e.key=="ArrowRight"){dx=1;dy=0;}
+});
+
+function snakeGame(){
+
+ctx.fillStyle="black";
+ctx.fillRect(0,0,400,400);
+
+let head={x:snake[0].x+dx,y:snake[0].y+dy};
+
+snake.unshift(head);
+
+if(head.x==food.x&&head.y==food.y){
+food={
+x:Math.floor(Math.random()*20),
+y:Math.floor(Math.random()*20)
+};
+}else{
+snake.pop();
+}
+
+ctx.fillStyle="lime";
+snake.forEach(s=>{
+ctx.fillRect(s.x*20,s.y*20,18,18);
+});
+
+ctx.fillStyle="red";
+ctx.fillRect(food.x*20,food.y*20,18,18);
+
+if(head.x<0||head.y<0||head.x>=20||head.y>=20){
+snake=[{x:10,y:10}];
+dx=1;
+dy=0;
+}
+
+}
+
+setInterval(snakeGame,120);
+
+//////////////////////
+// Tic Tac Toe
+//////////////////////
+
+const board=document.getElementById("board");
+let current="X";
+let cells=new Array(9).fill("");
+
+cells.forEach((_,i)=>{
+const c=document.createElement("div");
+c.className="cell";
+c.onclick=()=>{
+if(c.textContent==""){
+c.textContent=current;
+current=current=="X"?"O":"X";
+}
+};
+board.appendChild(c);
+});
+
+//////////////////////
+// Memory
+//////////////////////
+
+const icons=["🍎","🍌","🍇","🍒","🍎","🍌","🍇","🍒"];
+icons.sort(()=>Math.random()-0.5);
+
+let first=null;
+
+const mem=document.getElementById("memoryBoard");
+
+icons.forEach(icon=>{
+
+const card=document.createElement("div");
+card.className="card";
+card.dataset.icon=icon;
+card.textContent="?";
+
+card.onclick=()=>{
+
+if(card.textContent!="?") return;
+
+card.textContent=icon;
+
+if(first==null){
+first=card;
+}else{
+
+if(first.dataset.icon!=card.dataset.icon){
+
+let a=first;
+let b=card;
+
+setTimeout(()=>{
+a.textContent="?";
+b.textContent="?";
+},600);
+
+}
+
+first=null;
+
+}
+
+};
+
+mem.appendChild(card);
+
+});
+
+//////////////////////
+// Flappy
+//////////////////////
+
+const f=document.getElementById("flappyCanvas");
+const fc=f.getContext("2d");
+
+let birdY=200;
+let vel=0;
+
+document.addEventListener("keydown",e=>{
+if(e.code=="Space") vel=-7;
+});
+
+function flappy(){
+
+vel+=0.4;
+birdY+=vel;
+
+fc.fillStyle="#87CEEB";
+fc.fillRect(0,0,400,500);
+
+fc.fillStyle="yellow";
+fc.beginPath();
+fc.arc(80,birdY,15,0,7);
+fc.fill();
+
+if(birdY>500){
+birdY=200;
+vel=0;
+}
+
+}
+
+setInterval(flappy,20);
+
+</script>
+
+</body>
+</html>
